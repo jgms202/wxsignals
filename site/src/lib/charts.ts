@@ -82,7 +82,7 @@ export function linesOption(p: Palette, lines: Line[], o: { time?: boolean; yNam
     ...b,
     xAxis: { ...(b.xAxis as object), type: o.time ? 'time' : o.category ? 'category' : 'value', name: o.xName, nameLocation: 'middle', nameGap: 26, minInterval: 1, boundaryGap: o.category ? true : undefined } as never,
     yAxis: { ...(b.yAxis as object), type: 'value', scale: !o.zero },
-    grid: { left: 8, right: 16, top: 30, bottom: o.xName ? 24 : 8, containLabel: true },
+    grid: { left: 8, right: 16, top: window.innerWidth < 640 ? 54 : 30, bottom: o.xName ? 24 : 8, containLabel: true },
     tooltip: {
       ...(b.tooltip as object),
       valueFormatter: (v: unknown) => (v == null ? '–' : `${(v as number).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d })}${o.unit ?? ''}`),
