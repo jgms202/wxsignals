@@ -123,13 +123,16 @@ def neso_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
     return nd, nw
 
 
-def build(leads: list[int]) -> pd.DataFrame:
-    """The backtest frame from the Open-Meteo archive."""
-    nwp = store.read_table("nwp_features")
-    hh = _half_hourly(nwp)
-    # Truth weather (lead 0) on the same valid_time, for perfect-prog training only.
-    truth = hh[hh["lead_day"] == 0].drop(columns="lead_day").rename(
+def truth_weather(hh: pd.DataFrame) -> pd.DataFrame:
+    """Best-estimate weather (lead 0) by valid_time, columns suffixed `_an`."""
+    return hh[hh["lead_day"] == 0].drop(columns="lead_day").rename(
         columns={c: f"{c}_an" for c in WEATHER})
+
+
+def frame_from(hh: pd.DataFrame, truth: pd.DataFrame, leads: list[int], o: pd.DataFrame,
+               nd: pd.DataFrame, nw: pd.DataFrame) -> pd.DataFrame:
+    """Backtest rows from half-hourly archived forecasts `hh` (any weather model).
+    `truth` is the best-estimate weather used only as training truth."""
     df = hh[hh["lead_day"].isin(leads)].copy()
     day = df["valid_time"].dt.floor("D")
     df["issue_time"] = day - pd.to_timedelta(df["lead_day"] - 1, unit="D")
@@ -137,10 +140,16 @@ def build(leads: list[int]) -> pd.DataFrame:
     # For 23:30 that is exactly the issue time.
     df["available_at_nwp"] = df["valid_time"] - pd.to_timedelta(df["lead_day"], unit="D") \
         + pd.to_timedelta((df["valid_time"].dt.minute == 30).astype(int) * 30, unit="min")
-    nd, nw = neso_tables()
-    out = enrich(df, outturn(), nd, nw, truth)
+    out = enrich(df, o, nd, nw, truth)
     out["src"] = "archive"
     return out
+
+
+def build(leads: list[int]) -> pd.DataFrame:
+    """The backtest frame from the Open-Meteo archive (main model, ECMWF IFS)."""
+    hh = _half_hourly(store.read_table("nwp_features"))
+    nd, nw = neso_tables()
+    return frame_from(hh, truth_weather(hh), leads, outturn(), nd, nw)
 
 
 def clim_key(df: pd.DataFrame) -> pd.Series:

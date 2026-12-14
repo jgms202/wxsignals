@@ -16,7 +16,7 @@ function Sec({ n, title, children }: { n: string; title: string; children: React
 export default function Method() {
   return (
     <>
-      <PageHead n="06" title="Methodology" lede="Weather forecast in, power-system forecast out, a signal logged before the outcome is known. Here is each step, and where it is weak." />
+      <PageHead n="07" title="Methodology" lede="Weather forecast in, power-system forecast out, a signal logged before the outcome is known. Here is each step, and where it is weak." />
       <Sec n="A" title="What is forecast">
         <p><b>Demand</b> is GB national demand (Elexon INDO): what the transmission system sees. Rooftop solar and small wind are already netted off it. <b>Wind</b> is transmission-metered wind. <b>Solar</b> is the Sheffield Solar PV_Live estimate. <b>Net demand</b> is demand minus wind: the load left for gas, imports and storage, and the main weather-driven price driver.</p>
         <p>Solar is forecast and shown, but not subtracted again, because national demand already contains its effect.</p>
@@ -24,6 +24,11 @@ export default function Method() {
       <Sec n="B" title="Weather inputs">
         <p>ECMWF IFS forecasts, sampled at 34 points: 11 population centres (2 m temperature, cloud), 15 wind clusters onshore and offshore (100 m wind speed) and 8 solar clusters (surface solar radiation). Each group is averaged with fixed weights that approximate population or installed capacity. The weights are hand-set for now; a capacity register (REPD) will replace them.</p>
         <p>The backtest uses archived IFS forecasts from Open-Meteo, lead days 1 to 7, from March 2024. Live runs use ECMWF open data directly at the same points.</p>
+      </Sec>
+      <Sec n="B2" title="Several weather models">
+        <p>The Desk and Models pages also run ECMWF AIFS, NOAA GFS and DWD ICON through the same conversion. The power models are fitted once, on the best weather estimate, so every weather model is treated alike. Each then gets its own rolling bias correction. The <b>blend</b> is the plain mean of the corrected models; nothing is fitted to choose weights.</p>
+        <p>The league table scores each model against outturn on the half hours all of them forecast. These models come from the Open-Meteo archive, from March 2026, so the record is short. ICON has lead days 1 to 6 only. The Met Office model is not included: its past runs are not in the archive for 100 m wind.</p>
+        <p>The written brief is built from fixed sentence templates and the numbers on the page. No language model writes it.</p>
       </Sec>
       <Sec n="C" title="Models">
         <p><b>Demand:</b> gradient-boosted trees on temperature, heating and cooling degrees, cloud, radiation, wind and calendar (hour, weekday, bank holidays, clock change). <b>Wind:</b> an empirical fleet power curve, a monotone (isotonic) fit from weighted wind speed to outturn, refit on the last 12 months so it follows new capacity. <b>Solar:</b> radiation × installed capacity × an efficiency learned for each month and half hour.</p>

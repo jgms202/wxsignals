@@ -10,6 +10,7 @@ const Forecasts = lazy(() => import('./pages/Forecasts'))
 const Skill = lazy(() => import('./pages/Skill'))
 const Backtest = lazy(() => import('./pages/Backtest'))
 const Live = lazy(() => import('./pages/Live'))
+const Models = lazy(() => import('./pages/Models'))
 
 const wait = <div className="num py-16 text-center text-xs text-faint">loading…</div>
 
@@ -20,6 +21,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Suspense fallback={wait}><Overview /></Suspense>} />
+          <Route path="models" element={<Suspense fallback={wait}><Models /></Suspense>} />
           <Route path="forecasts" element={<Suspense fallback={wait}><Forecasts /></Suspense>} />
           <Route path="skill" element={<Suspense fallback={wait}><Skill /></Suspense>} />
           <Route path="backtest" element={<Suspense fallback={wait}><Backtest /></Suspense>} />

@@ -64,3 +64,18 @@ export type Live = {
   cum: { day: string[]; pnl: number[] }
   summary: { n_signals: number; n_scored: number; hit_rate: number | null; total_gbp: number | null }
 }
+
+export type DeskCell = { net?: number; net_peak?: number; wind?: number; demand?: number; t2m?: number; d_net?: number; d_wind?: number; d_demand?: number }
+export type DeskDay = {
+  day: string; lead_day?: number; by_model: Record<string, DeskCell>
+  wind_spread?: number | null; net_spread?: number | null; wind_outlier?: string; wind_outlier_side?: string; n_models?: number
+}
+export type LeagueRow = { window_days: number; target: string; lead_day: number; model: string; n: number; mae_raw: number; mae_bias: number; bias_mean: number }
+export type Desk = {
+  issue_time: string; prev_issue: string | null
+  models: { id: string; label: string }[]
+  series: Record<'demand' | 'wind' | 'solar' | 'net', { t: string[]; by_model: Record<string, (number | null)[]>; lo: (number | null)[]; hi: (number | null)[] }>
+  daily: DeskDay[]
+  league: LeagueRow[]
+  brief: { tag: string; text: string }[]
+}

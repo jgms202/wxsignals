@@ -26,6 +26,9 @@ jobs:
       - uses: ./.github/actions/pipeline-setup
       - name: Forecast and log signals
         run: .venv/bin/python -m wxsignals.live.run_forecast --model "${{ inputs.model || 'ifs' }}"
+      - name: Multi-model board (independent of the signal log)
+        if: always()
+        run: .venv/bin/python -m wxsignals.multimodel
       - name: Save (also after a failure, so the site can show "stale")
         if: always()
         uses: ./.github/actions/pipeline-save

@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import logging
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 import pandas as pd
 
@@ -15,7 +16,7 @@ from .features import nwp
 from .sources import elexon, openmeteo, pvlive
 
 log = logging.getLogger("backfill")
-STEPS = ["demand", "wind", "solar", "mid", "sysprice", "neso", "nwp"]
+STEPS = ["demand", "wind", "solar", "mid", "sysprice", "neso", "nwp"]  # "mm" is opt-in
 
 
 def _neso_asof_midnights(start: date, end: date) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -34,8 +35,15 @@ def _neso_asof_midnights(start: date, end: date) -> tuple[pd.DataFrame, pd.DataF
     return pd.concat(dem, ignore_index=True), pd.concat(wnd, ignore_index=True)
 
 
-def _nwp(start: date, end: date) -> pd.DataFrame:
+def cfg_mm() -> dict[str, Any]:
+    mm: dict[str, Any] = config.load()["multi_model"]
+    return mm
+
+
+def _nwp(start: date, end: date, model: str | None = None,
+         lead_days: tuple[int, ...] = tuple(range(0, 8)), pause_s: float = 7.0) -> pd.DataFrame:
     cfg = config.load()
+    model = model or cfg["nwp_model"]
     cache = config.data_dir() / ".cache" / "openmeteo"
     # Only cache chunks that can no longer change (older than the 7-day lead window + margin).
     frozen = date.today() - timedelta(days=10)
@@ -50,7 +58,7 @@ def _nwp(start: date, end: date) -> pd.DataFrame:
             while d <= end:
                 e = min(end, d + timedelta(days=91))
                 parts.append(openmeteo.previous_runs(
-                    pts, var, d, e, model=cfg["nwp_model"], pause_s=7.0,
+                    pts, var, d, e, model=model, pause_s=pause_s, lead_days=lead_days,
                     cache_dir=cache if e < frozen else None))
                 d = e + timedelta(days=1)
             ser = nwp.weighted_series(pd.concat(parts, ignore_index=True), pts, name)
@@ -99,6 +107,14 @@ def run(start: date, end: date, only: list[str], upsert: bool = False) -> None:
         store.write_table("nwp_features", df, "valid_time",
                           key=["valid_time", "lead_day"] if upsert else None)
         log.info("nwp_features: %d rows", len(df))
+    if "mm" in only:
+        # Other weather models for the multi-model board (shorter history, see config).
+        mm_start = max(start, date.fromisoformat(str(cfg_mm()["start"])))
+        for model in cfg_mm()["extra"]:
+            df = _nwp(mm_start, end, model=model).assign(model=model)
+            store.write_table("nwp_mm", df, "valid_time",
+                              key=["model", "valid_time", "lead_day"])
+            log.info("nwp_mm %s: %d rows", model, len(df))
 
 
 def main() -> None:

@@ -52,10 +52,10 @@ export default function Forecasts() {
   }, [rev])
   const mean = rev ? rev.filter((x) => x[1] != null).reduce((a, x) => a + (x[1] as number), 0) / rev.filter((x) => x[1] != null).length : null
 
-  if (!fc) return (<><PageHead n="02" title="Forecasts" lede="Demand, wind, solar and net demand for the next ten days." /><Empty>{error ?? 'No live forecast yet.'}</Empty></>)
+  if (!fc) return (<><PageHead n="03" title="Forecasts" lede="Demand, wind, solar and net demand for the next ten days." /><Empty>{error ?? 'No live forecast yet.'}</Empty></>)
   return (
     <>
-      <PageHead n="02" title="Forecasts" lede={`Run ${fc.nwp_run.replace('/', ' ')}, issued ${fmt.utc(fc.issue_time)}. Median, uncertainty band, and how it compares with NESO and with our forecast before bias correction.`} />
+      <PageHead n="03" title="Forecasts" lede={`Run ${fc.nwp_run.replace('/', ' ')}, issued ${fmt.utc(fc.issue_time)}. Median, uncertainty band, and how it compares with NESO and with our forecast before bias correction.`} />
       <div className="grid gap-6 2xl:grid-cols-2">
         {T.map(([k, name, sub], i) => <FanPanel key={k} fc={fc} k={k} name={name} sub={sub} i={i} />)}
       </div>

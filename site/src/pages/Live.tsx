@@ -13,12 +13,12 @@ export default function Live() {
   const { data: meta } = useData<Meta>('meta')
   const cum = live?.cum
   const option = useCallback((p: Palette) => linesOption(p, [{ name: 'Cumulative paper P&L', x: cum!.day, y: cum!.pnl, color: p.accent, width: 1.8, area: true }], { time: true, yName: '£', unit: '', zero: true }), [cum])
-  if (!live) return (<><PageHead n="05" title="Live record" lede="Every signal, logged before the outcome." /><Empty>{error ?? 'loading…'}</Empty></>)
+  if (!live) return (<><PageHead n="06" title="Signal log" lede="Every signal, logged before the outcome." /><Empty>{error ?? 'loading…'}</Empty></>)
   const s = live.summary
   const repo = meta?.repo ?? 'jgms202/wxsignals'
   return (
     <>
-      <PageHead n="05" title="Live record" lede="Every signal is written to an append-only log and committed to git before its outcome exists. Nothing here can be edited after the fact without the commit history showing it." />
+      <PageHead n="06" title="Signal log" lede="Every signal is written to an append-only log and committed to git before its outcome exists. Nothing here can be edited after the fact without the commit history showing it." />
       <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-6 border border-rule bg-panel p-4 sm:p-5 lg:grid-cols-4">
         <Stat label="Live since" value={live.go_live ? fmt.utc(live.go_live).slice(0, -10) : '–'} sub={live.go_live ? fmt.ago(live.go_live) : 'not started'} tone="accent" />
         <Stat label="Signals logged" value={s.n_signals.toLocaleString('en-GB')} sub={`${live.days.length} day file${live.days.length === 1 ? '' : 's'}`} />

@@ -59,7 +59,9 @@ def phase_a(df: pd.DataFrame, months: list[pd.Timestamp]) -> pd.DataFrame:
     for c in ("raw_demand", "raw_wind", "raw_solar", "clim_demand", "clim_wind", "clim_solar",
               "clim_net"):
         df[c] = np.nan
-    truth = df[df["lead_day"] == 1]  # one row per valid_time; *_an columns are lead-0 weather
+    # One row per valid_time; *_an columns are lead-0 weather. With several weather models
+    # in `df` the outcome and truth columns repeat, so keep the first (the main model).
+    truth = df[df["lead_day"] == 1].drop_duplicates("valid_time")
     key = dataset.clim_key(df)
     for m in months:
         nxt = m + pd.offsets.MonthBegin(1)

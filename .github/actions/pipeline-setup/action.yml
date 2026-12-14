@@ -27,5 +27,6 @@ runs:
         else
           echo "::warning::no store release found; running a full backfill"
           .venv/bin/python -m wxsignals.backfill
+          .venv/bin/python -m wxsignals.backfill --only mm
           .venv/bin/python -m wxsignals.models.train
         fi

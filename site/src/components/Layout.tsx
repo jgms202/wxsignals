@@ -5,8 +5,8 @@ import { useTheme } from '../lib/theme'
 import type { Meta } from '../lib/types'
 
 const NAV = [
-  ['/', 'Overview'], ['/forecasts', 'Forecasts'], ['/skill', 'Skill'], ['/backtest', 'Backtest'],
-  ['/live', 'Live record'], ['/method', 'Methodology'], ['/data', 'Data & attribution'],
+  ['/', 'Desk'], ['/models', 'Models'], ['/forecasts', 'Forecasts'], ['/skill', 'Skill'],
+  ['/backtest', 'Signal test'], ['/live', 'Signal log'], ['/method', 'Methodology'], ['/data', 'Data & attribution'],
 ] as const
 
 function Clock() {

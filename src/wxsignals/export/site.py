@@ -22,6 +22,7 @@ from .. import config, store
 from ..live import log as siglog
 from ..models import dataset
 from ..signals import definitions as sig
+from . import desk
 
 REPO = "jgms202/wxsignals"
 FRESH_LIMIT_H = {"demand_outturn": 4, "wind_outturn": 4, "solar_outturn": 8, "mid_price": 8,
@@ -230,6 +231,7 @@ def main() -> None:
         if (rep / "backtest.json").exists() else None,
         "heldout": json.loads(held.read_text()) if held.exists() else None,
         "live": live(log_dir),
+        "desk": desk.build(now),
     }
     for name, doc in docs.items():
         (out / f"{name}.json").write_text(json.dumps(doc, separators=(",", ":"), default=float))

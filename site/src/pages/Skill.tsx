@@ -70,7 +70,7 @@ export default function Skill() {
     ...(roll!.neso.some((v) => v != null) ? [{ name: 'NESO', x: roll!.day, y: roll!.neso, color: p.s[1] }] : []),
   ], { time: true, yName: 'MAE, MW', unit: ' MW', zero: true }), [roll])
 
-  if (!data) return (<><PageHead n="03" title="Skill" lede="Forecast error by lead time, against baselines." /><Empty>{error ?? 'No skill report yet.'}</Empty></>)
+  if (!data) return (<><PageHead n="04" title="Skill" lede="Forecast error by lead time, against baselines." /><Empty>{error ?? 'No skill report yet.'}</Empty></>)
 
   const r1 = rows.find((r) => r.lead_day === 1)
   const f1 = num(r1, 'mae_q50'), raw1 = num(r1, 'mae_raw'), neso1 = num(r1, 'mae_neso'), onN = num(r1, 'mae_q50_on_neso_rows'), per1 = num(r1, 'mae_persistence')
@@ -82,7 +82,7 @@ export default function Skill() {
 
   return (
     <>
-      <PageHead n="03" title="Skill" lede={`Walk-forward verification, forecasts issued ${data.period}. Models are refit each month on earlier data only. Lead day 1 is 0 to 24 hours after issue.`} />
+      <PageHead n="04" title="Skill" lede={`Walk-forward verification, forecasts issued ${data.period}. Models are refit each month on earlier data only. Lead day 1 is 0 to 24 hours after issue.`} />
       <Tabs value={tgt} onChange={setTgt} options={TARGETS} />
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel kicker="Point forecast" units="mean absolute error, MW · lower is better"

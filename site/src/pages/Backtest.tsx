@@ -158,12 +158,12 @@ export default function Backtest() {
   const { data: bt, error } = useData<BT | null>('backtest')
   const { data: held } = useData<BT | null>('heldout')
   const [k, setK] = useState<Key>('surprise')
-  if (!bt) return (<><PageHead n="04" title="Backtest" lede="Do the signals line up with price moves?" /><Empty>{error ?? 'No backtest yet.'}</Empty></>)
+  if (!bt) return (<><PageHead n="05" title="Signal test" lede="Do the signals line up with price moves?" /><Empty>{error ?? 'No backtest yet.'}</Empty></>)
   const r = bt.signals[k]
   const good = Object.values(bt.signals).filter((x) => verdict(x.strategy).tone === 'up').length
   return (
     <>
-      <PageHead n="04" title="Backtest" lede={`${good} of ${Object.keys(bt.signals).length} signals beat a zero-skill baseline in development (${bt.period.from} to ${bt.period.to}). Point-in-time data, monthly walk-forward, no parameter fitted to prices.`} />
+      <PageHead n="05" title="Signal test" lede={`${good} of ${Object.keys(bt.signals).length} signals beat a zero-skill baseline in development (${bt.period.from} to ${bt.period.to}). Point-in-time data, monthly walk-forward, no parameter fitted to prices.`} />
       <Metrics bt={bt} />
       <p className="mb-8 mt-3 max-w-3xl text-xs text-faint">
         Paper position: up to {bt.config.position_limit_mw} MW in the system price minus Market Index spread, sized by the signal, {fmt.gbp(bt.config.cost_gbp_per_mwh)}/MWh cost.

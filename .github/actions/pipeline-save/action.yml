@@ -26,5 +26,5 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        tar -czf /tmp/store.tar.gz -C data --exclude .cache .
+        tar -czf /tmp/store.tar.gz -C data --exclude .cache --exclude ens_wind .
         gh release upload store /tmp/store.tar.gz --clobber

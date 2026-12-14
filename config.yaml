@@ -55,3 +55,15 @@ strategy:
   cost_gbp_per_mwh: 1.0      # conservative round-trip cost per MWh traded
   signal_scale_mw: 2000      # surprise that gives a full position
   n_shuffles: 1000
+
+# Multi-model board. Extra models come from the Open-Meteo Previous Runs API
+# (non-commercial). Checked 2026-12-14: AIFS and GFS have lead days 1 to 7, ICON 1 to 6.
+# The Met Office global model has no past runs for 100 m wind there, so it is left out.
+multi_model:
+  start: 2026-03-01
+  labels:
+    ecmwf_ifs025: IFS
+    ecmwf_aifs025_single: AIFS
+    gfs_global: GFS
+    icon_global: ICON
+  extra: [ecmwf_aifs025_single, gfs_global, icon_global]
