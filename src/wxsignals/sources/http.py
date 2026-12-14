@@ -28,7 +28,7 @@ def get_json(
     params: dict[str, Any] | None = None,
     *,
     cache_dir: Path | None = None,
-    retries: int = 5,
+    retries: int = 7,
     timeout: float = 60.0,
     backoff: float = 2.0,
 ) -> Any:
@@ -55,5 +55,5 @@ def get_json(
             raise
         except (requests.RequestException, SourceError) as e:
             last = e
-            time.sleep(min(60.0, backoff ** (attempt + 1)))
+            time.sleep(min(65.0, backoff ** (attempt + 2)))
     raise SourceError(f"{url} failed after {retries} tries: {last}")

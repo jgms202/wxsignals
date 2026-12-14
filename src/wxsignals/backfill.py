@@ -50,7 +50,7 @@ def _nwp(start: date, end: date) -> pd.DataFrame:
             while d <= end:
                 e = min(end, d + timedelta(days=91))
                 parts.append(openmeteo.previous_runs(
-                    pts, var, d, e, model=cfg["nwp_model"], pause_s=1.0,
+                    pts, var, d, e, model=cfg["nwp_model"], pause_s=7.0,
                     cache_dir=cache if e < frozen else None))
                 d = e + timedelta(days=1)
             ser = nwp.weighted_series(pd.concat(parts, ignore_index=True), pts, name)

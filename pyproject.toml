@@ -5,11 +5,12 @@ description = "Weather-to-energy signals for GB electricity: forecast, backtest,
 requires-python = ">=3.12"
 dependencies = [
   "pandas>=2.2", "numpy>=1.26", "pyarrow>=16", "duckdb>=1.0", "requests>=2.32",
-  "pyyaml>=6", "scikit-learn>=1.5", "scipy>=1.13", "lightgbm>=4.3", "holidays>=0.50",
+  "pyyaml>=6", "scikit-learn>=1.5", "scipy>=1.13", "holidays>=0.50",
 ]
 [project.optional-dependencies]
+lightgbm = ["lightgbm>=4.3"]
 live = ["ecmwf-opendata>=0.3", "eccodes>=2.38", "cdsapi>=0.7"]
-dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-requests", "types-PyYAML", "pandas-stubs"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-requests", "types-PyYAML"]
 
 [build-system]
 requires = ["hatchling"]
