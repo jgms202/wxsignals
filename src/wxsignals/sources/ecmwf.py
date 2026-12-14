@@ -73,6 +73,15 @@ def sample_grib(path: Path, points: Sequence[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["run_time", "step_h", "param", "member", "point", "value"])
 
 
+def latest_run(model: str, steps: Sequence[int], params: Sequence[str] = PARAMS) -> pd.Timestamp:
+    """Newest deterministic run that already has every step we need."""
+    from ecmwf.opendata import Client
+
+    client = Client(source="ecmwf", model=model, resol="0p25")
+    rt = client.latest(step=list(steps), type="fc", stream="oper", param=list(params))
+    return pd.Timestamp(rt, tz="UTC") if pd.Timestamp(rt).tzinfo is None else pd.Timestamp(rt)
+
+
 def fetch_run(
     points: Sequence[dict[str, Any]],
     *,

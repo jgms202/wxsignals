@@ -5,11 +5,29 @@ Proof of concept. **Research and educational use only. Not investment advice.** 
 
 See [PLAN.md](PLAN.md) for the design and its limits, and [CLAUDE.md](CLAUDE.md) for how to run it.
 
+- Dashboard: <https://jgms202.github.io/wxsignals/>
+- Signal log (append-only, with SHA-256 per day): branch [`data`](https://github.com/jgms202/wxsignals/tree/data)
+- Backtest record: [BACKTEST.md](BACKTEST.md). Result so far: **no signal beats a zero-skill baseline.**
+
 ```bash
 make setup      # venv + site dependencies
 make backfill   # history since 2024-03 into data/ (about 20 minutes, resumable)
-make test
+make train      # walk-forward forecasts and skill report
+make backtest   # development-period backtest and BACKTEST.md
+make forecast   # one live run: forecast, signals, log
+make score      # score logged signals whose outcomes are in
+make export && make site-dev
+make test && make lint
 ```
+
+Secrets go in `.env` (see `.env.example`) and in GitHub Actions secrets. None is needed today.
+
+## What is simplified
+
+- Weather is sampled at 34 hand-weighted points, not weighted by a capacity register.
+- Backtest uncertainty bands are statistical (from past errors), not from the ECMWF ensemble.
+- The price target is system price minus the Market Index. It tests information, not a tradable strategy.
+- Backtest covers lead days 1 to 7. Days 8 to 10 are shown live but have no measured skill.
 
 ## Data and attribution
 

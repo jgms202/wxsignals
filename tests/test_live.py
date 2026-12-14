@@ -59,3 +59,16 @@ def test_sanity_flags_bad_weather():
     s = _samples(cfg)
     s.loc[s["param"] == "2t", "value"] = 400.0
     assert nwp_live.sanity(nwp_live.features_from_samples(s, cfg))
+
+
+def test_a_logged_run_is_not_logged_twice(tmp_path):
+    import pandas as pd
+
+    from wxsignals.live.run_forecast import already_logged, write_status
+
+    run = pd.Timestamp("2026-12-14T12:00Z")
+    assert not already_logged(tmp_path, run, "ifs")
+    write_status(tmp_path, run=run.isoformat(), model="ifs", status="ok")
+    assert already_logged(tmp_path, run, "ifs")
+    assert not already_logged(tmp_path, run, "aifs-single")
+    assert not already_logged(tmp_path, run + pd.Timedelta(hours=12), "ifs")

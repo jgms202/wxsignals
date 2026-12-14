@@ -161,6 +161,15 @@ def log_rows(w: pd.DataFrame, issue_time: pd.Timestamp, nwp_run: str, cfg: dict[
     return rows
 
 
+def already_logged(log_dir: Path, run_time: pd.Timestamp, model: str) -> bool:
+    p = log_dir / "status.json"
+    if not p.exists():
+        return False
+    return any(r.get("status") == "ok" and r.get("model") == model
+               and pd.Timestamp(r["run"]) == run_time
+               for r in json.loads(p.read_text()).get("runs", []))
+
+
 def write_status(log_dir: Path, **kw: Any) -> None:
     p = log_dir / "status.json"
     st = json.loads(p.read_text()) if p.exists() else {"runs": []}
@@ -188,7 +197,13 @@ def main() -> None:
         if not a.no_refresh:
             refresh_store()
         steps = ecmwf.steps_for(a.model, "oper", cfg["live_lead_days"] * 24)
-        samples = ecmwf.fetch_run(nwp_live.all_points(cfg), model=a.model, steps=steps)
+        latest = ecmwf.latest_run(a.model, steps)
+        if not a.dry_run and already_logged(log_dir, latest, a.model):
+            # One set of signals per weather run. A second pass would add near-copies.
+            log.info("run %s/%s is already in the log: nothing to do", a.model, latest)
+            return
+        samples = ecmwf.fetch_run(nwp_live.all_points(cfg), model=a.model, steps=steps,
+                                  run_time=latest)
         run_time = samples["run_time"].iloc[0]
         run_label = f"{a.model}/{run_time:%Y-%m-%dT%HZ}"
         log.info("run %s, %d samples", run_label, len(samples))
