@@ -68,7 +68,17 @@ export function Chart({ option, height = 280, label }: Props) {
   useEffect(() => {
     if (!el.current) return
     const chart = echarts.init(el.current, undefined, { renderer: 'canvas' })
-    const draw = () => chart.setOption(option(palette()), true)
+    const draw = () => {
+      const o = option(palette())
+      // On a narrow screen the legend wraps: give each extra row its own space.
+      const w = chart.getWidth()
+      const names = ((o.series as { name?: string }[] | undefined) ?? [])
+        .map((x) => x.name ?? '').filter((n) => n && !n.endsWith('_lo'))
+      const rows = Math.ceil(names.reduce((a, n) => a + n.length * 7 + 44, 0) / Math.max(w - 16, 1))
+      const g = o.grid as { top?: number } | undefined
+      if (g && rows > 1) o.grid = { ...g, top: (g.top ?? 28) + (rows - 1) * 24 }
+      chart.setOption(o, true)
+    }
     draw()
     const ro = new ResizeObserver(() => chart.resize())
     ro.observe(el.current)
