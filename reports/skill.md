@@ -5,7 +5,7 @@ Forecasts issued 2024-11-01 to 2026-05-31. Walk-forward, monthly refit. MAE in M
 
 ## demand
 
-| Lead | Raw NWP model | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
+| Lead | Before correction | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1314.7 | 1269.9 | 1657.1 | 1101.0 | 1949.6 | 2757.7 | 605.5 | 1090.5 | 791.3 | 0.747 |
 | 2 | 1364.4 | 1343.7 | 1716.6 | 1230.9 | 2680.7 | 2755.0 | 486.9 | 801.0 | 885.5 | 0.733 |
@@ -17,7 +17,7 @@ Forecasts issued 2024-11-01 to 2026-05-31. Walk-forward, monthly refit. MAE in M
 
 ## net
 
-| Lead | Raw NWP model | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
+| Lead | Before correction | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1707.4 | 1733.3 | 1888.3 | 1556.3 | 4527.7 | 4936.0 | 1728.9 | 1543.6 | 1094.2 | 0.752 |
 | 2 | 1927.1 | 1981.2 | 2112.5 | 1844.5 | 5497.4 | 4927.2 | 2082.5 | 1525.6 | 1312.1 | 0.729 |
@@ -29,7 +29,7 @@ Forecasts issued 2024-11-01 to 2026-05-31. Walk-forward, monthly refit. MAE in M
 
 ## solar
 
-| Lead | Raw NWP model | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | Final on NESO rows | CRPS | 10-90% coverage |
+| Lead | Before correction | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | Final on NESO rows | CRPS | 10-90% coverage |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 313.6 | 300.2 | 342.5 | 278.3 | 694.1 | 997.2 |  | 195.9 | 0.893 |
 | 2 | 337.5 | 329.6 | 365.3 | 315.0 | 747.5 | 996.6 |  | 220.4 | 0.889 |
@@ -41,7 +41,7 @@ Forecasts issued 2024-11-01 to 2026-05-31. Walk-forward, monthly refit. MAE in M
 
 ## wind
 
-| Lead | Raw NWP model | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
+| Lead | Before correction | + rolling bias | + quantile map | Final (quantile GBM median) | Persistence | Climatology | NESO | Final on NESO rows | CRPS | 10-90% coverage |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 1011.4 | 956.5 | 1030.4 | 945.2 | 3476.8 | 3806.0 | 1591.2 | 945.2 | 658.6 | 0.773 |
 | 2 | 1196.6 | 1160.3 | 1199.1 | 1140.2 | 4146.3 | 3804.3 | 1783.6 | 1146.5 | 805.5 | 0.752 |

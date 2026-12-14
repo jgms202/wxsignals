@@ -15,7 +15,7 @@ from .. import config, store
 from .train import QCOLS, QS
 
 POINT = ["raw", "bias", "qm", "q50", "persistence", "climatology", "neso"]
-LABEL = {"raw": "Raw NWP model", "bias": "+ rolling bias", "qm": "+ quantile map",
+LABEL = {"raw": "Before correction", "bias": "+ rolling bias", "qm": "+ quantile map",
          "q50": "Final (quantile GBM median)", "persistence": "Persistence",
          "climatology": "Climatology", "neso": "NESO"}
 

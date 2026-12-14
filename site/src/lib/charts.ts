@@ -36,7 +36,7 @@ export function fanOption(p: Palette, f: Fan & { obs_t?: string[] }, o: FanOpts 
     ...band(f.q25, f.q75, '25–75%', 0.2),
     { name: 'Median', type: 'line', data: pts(f.t, f.q50, k), symbol: 'none', lineStyle: { color: c, width: 1.6 }, itemStyle: { color: c } },
   ]
-  if (o.raw) series.push({ name: 'Raw NWP', type: 'line', data: pts(f.t, f.raw, k), symbol: 'none', lineStyle: { color: p.s[3], width: 1, type: [3, 3] }, itemStyle: { color: p.s[3] } })
+  if (o.raw) series.push({ name: 'Before correction', type: 'line', data: pts(f.t, f.raw, k), symbol: 'none', lineStyle: { color: p.s[3], width: 1, type: [3, 3] }, itemStyle: { color: p.s[3] } })
   if (o.neso && f.neso.some((v) => v != null)) series.push({ name: 'NESO', type: 'line', data: pts(f.t, f.neso, k), symbol: 'none', lineStyle: { color: p.s[1], width: 1.3 }, itemStyle: { color: p.s[1] } })
   if (o.prev && f.prev.some((v) => v != null)) series.push({ name: 'Previous run', type: 'line', data: pts(f.t, f.prev, k), symbol: 'none', lineStyle: { color: p.s[2], width: 1, type: [5, 3] }, itemStyle: { color: p.s[2] } })
   if (o.obs && f.obs_t?.length) series.push({ name: 'Outturn', type: 'line', data: pts(f.obs_t, f.obs, k), symbol: 'none', lineStyle: { color: p.text, width: 1.1 }, itemStyle: { color: p.text } })
@@ -60,7 +60,7 @@ export function fanOption(p: Palette, f: Fan & { obs_t?: string[] }, o: FanOpts 
           h += row(c, 'Median', g(f.q50[i]) + ' GW')
           h += row(rgba(c, 0.5), '10–90%', `${g(f.q10[i])} – ${g(f.q90[i])}`)
           if (o.neso && f.neso[i] != null) h += row(p.s[1], 'NESO', g(f.neso[i]))
-          if (o.raw && f.raw[i] != null) h += row(p.s[3], 'Raw NWP', g(f.raw[i]))
+          if (o.raw && f.raw[i] != null) h += row(p.s[3], 'Before correction', g(f.raw[i]))
           if (o.prev && f.prev[i] != null) h += row(p.s[2], 'Previous run', g(f.prev[i]))
         } else {
           const ob = ps.find((x) => x.seriesName === 'Outturn')

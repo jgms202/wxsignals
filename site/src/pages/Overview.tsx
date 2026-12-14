@@ -123,7 +123,7 @@ export default function Overview() {
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
         {[
-          ['/skill', 'Skill', 'Does the forecast beat raw weather-model output, persistence and NESO?'],
+          ['/skill', 'Skill', 'Does the forecast beat its own uncorrected version, persistence and NESO?'],
           ['/backtest', 'Backtest', 'Do the signals line up with price moves? Shown against a zero-skill baseline.'],
           ['/live', 'Live record', 'Every signal, logged before the outcome, with the git commit that timestamps it.'],
         ].map(([to, t, d]) => (

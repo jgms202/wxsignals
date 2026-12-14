@@ -10,7 +10,7 @@ import type { Skill as SkillT, SkillRow } from '../lib/types'
 
 const TARGETS = [['net', 'Net demand'], ['demand', 'Demand'], ['wind', 'Wind'], ['solar', 'Solar']] as const
 const STAGES = [
-  ['mae_q50', 'Final'], ['mae_bias', '+ rolling bias'], ['mae_qm', '+ quantile map'], ['mae_raw', 'Raw NWP model'],
+  ['mae_q50', 'Final'], ['mae_bias', '+ rolling bias'], ['mae_qm', '+ quantile map'], ['mae_raw', 'Before correction'],
   ['mae_neso', 'NESO'], ['mae_persistence', 'Persistence'], ['mae_climatology', 'Climatology'],
 ] as const
 const num = (r: SkillRow | undefined, k: string) => (r && typeof r[k] === 'number' ? (r[k] as number) : null)
@@ -66,7 +66,7 @@ export default function Skill() {
   const roll = data?.rolling?.[tgt]
   const rolling = useCallback((p: Palette) => linesOption(p, [
     { name: 'Final', x: roll!.day, y: roll!.final, color: p.accent, width: 1.8 },
-    { name: 'Raw NWP model', x: roll!.day, y: roll!.raw, color: p.s[3], dash: true },
+    { name: 'Before correction', x: roll!.day, y: roll!.raw, color: p.s[3], dash: true },
     ...(roll!.neso.some((v) => v != null) ? [{ name: 'NESO', x: roll!.day, y: roll!.neso, color: p.s[1] }] : []),
   ], { time: true, yName: 'MAE, MW', unit: ' MW', zero: true }), [roll])
 
@@ -86,7 +86,7 @@ export default function Skill() {
       <Tabs value={tgt} onChange={setTgt} options={TARGETS} />
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel kicker="Point forecast" units="mean absolute error, MW · lower is better"
-          title={`${name}: post-processing ${gain != null && gain >= 0 ? `cuts day-1 error by ${gain}%` : `adds ${-(gain ?? 0)}% to day-1 error`} against the raw model; at day 1 the final forecast ${vsNeso}`}
+          title={`${name}: post-processing ${gain != null && gain >= 0 ? `cuts day-1 error by ${gain}%` : `adds ${-(gain ?? 0)}% to day-1 error`} against the uncorrected forecast; at day 1 the final forecast ${vsNeso}`}
           note={<>NESO is compared on the half hours it covers only. Persistence = same half hour on the latest day known at issue{per1 != null ? ` (${Math.round(per1)} MW at day 1)` : ''}.</>}>
           <Chart option={mae} height={320} label="MAE by lead day for each stage and baseline" />
         </Panel>
