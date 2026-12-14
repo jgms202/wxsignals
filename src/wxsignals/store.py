@@ -14,16 +14,28 @@ def table_path(name: str, root: Path | None = None) -> Path:
     return (root or data_dir()) / name
 
 
-def write_table(name: str, df: pd.DataFrame, time_col: str, root: Path | None = None) -> Path:
-    """Replace the months present in `df`. Other months are left alone."""
+def write_table(name: str, df: pd.DataFrame, time_col: str, root: Path | None = None,
+                key: list[str] | None = None) -> Path:
+    """Write `df` into its month partitions.
+
+    Without `key`, each month present in `df` is replaced. With `key`, rows are
+    merged into the existing month (new rows win on a key clash), so a short
+    incremental update does not drop the rest of the month.
+    """
     base = table_path(name, root)
+    if df.empty:
+        return base
     months = df[time_col].dt.tz_convert("UTC").dt.strftime("%Y-%m")
     for month, part in df.groupby(months):
         d = base / f"month={month}"
+        f = d / "part.parquet"
+        if key and f.exists():
+            old = pd.read_parquet(f)
+            part = pd.concat([old, part], ignore_index=True).drop_duplicates(key, keep="last")
         if d.exists():
             shutil.rmtree(d)
         d.mkdir(parents=True)
-        part.to_parquet(d / "part.parquet", index=False)
+        part.sort_values(key or [time_col]).to_parquet(f, index=False)
     return base
 
 

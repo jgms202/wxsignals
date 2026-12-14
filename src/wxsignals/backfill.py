@@ -60,7 +60,7 @@ def _nwp(start: date, end: date) -> pd.DataFrame:
     return nwp.add_issue_times(feats)
 
 
-def run(start: date, end: date, only: list[str]) -> None:
+def run(start: date, end: date, only: list[str], upsert: bool = False) -> None:
     cache = config.data_dir() / ".cache" / "elexon"
     pv_cache = config.data_dir() / ".cache" / "pvlive"
     frozen_end = min(end, date.today() - timedelta(days=10))
@@ -72,7 +72,7 @@ def run(start: date, end: date, only: list[str]) -> None:
         if frozen_end < end:
             parts.append(fn(max(start, frozen_end + timedelta(days=1)), end))
         df = pd.concat(parts, ignore_index=True)
-        store.write_table(name, df, time_col)
+        store.write_table(name, df, time_col, key=[time_col] if upsert else None)
         log.info("%s: %d rows, %s to %s", name, len(df), df[time_col].min(), df[time_col].max())
 
     if "demand" in only:
@@ -85,16 +85,19 @@ def run(start: date, end: date, only: list[str]) -> None:
         split(elexon.system_prices, "system_price")
     if "solar" in only:
         df = pvlive.gb_solar(start, end, cache_dir=None if end > frozen_end else pv_cache)
-        store.write_table("solar_outturn", df, "valid_time")
+        store.write_table("solar_outturn", df, "valid_time",
+                          key=["valid_time"] if upsert else None)
         log.info("solar_outturn: %d rows", len(df))
     if "neso" in only:
         dem, wnd = _neso_asof_midnights(start, end)
-        store.write_table("neso_demand_forecast", dem, "asof")
-        store.write_table("neso_wind_forecast", wnd, "asof")
+        k = ["asof", "valid_time"] if upsert else None
+        store.write_table("neso_demand_forecast", dem, "asof", key=k)
+        store.write_table("neso_wind_forecast", wnd, "asof", key=k)
         log.info("neso: %d demand rows, %d wind rows", len(dem), len(wnd))
     if "nwp" in only:
         df = _nwp(start, end)
-        store.write_table("nwp_features", df, "valid_time")
+        store.write_table("nwp_features", df, "valid_time",
+                          key=["valid_time", "lead_day"] if upsert else None)
         log.info("nwp_features: %d rows", len(df))
 
 

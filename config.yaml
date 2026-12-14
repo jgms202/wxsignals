@@ -1,5 +1,5 @@
 # Single config file. Weights are hand-set approximations (see PLAN.md); REPD will replace them.
-model_version: "0.1.0"
+model_version: "0.2.0"   # 0.2.0: surprise signals are anomalies from a trailing 30-day mean
 data_dir: data
 backfill:
   start: "2024-03-08"        # first full day with 100 m wind in the Open-Meteo archive

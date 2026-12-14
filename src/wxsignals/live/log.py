@@ -80,7 +80,7 @@ def read_all(root: Path) -> list[dict[str, str]]:
     return rows
 
 
-def verify_append_only(old: bytes, new: bytes) -> None:
+def verify_append_only(old: bytes, new: bytes, n_fields: int = len(FIELDS)) -> None:
     """Raise unless `new` is `old` plus zero or more complete extra lines."""
     if not new.startswith(old):
         raise AppendOnlyError("existing log rows were changed or removed")
@@ -91,8 +91,8 @@ def verify_append_only(old: bytes, new: bytes) -> None:
         raise AppendOnlyError("appended data does not end with a newline")
     # Every appended line must parse to the right number of fields.
     for row in csv.reader(io.StringIO(extra.decode())):
-        if row and len(row) != len(FIELDS):
-            raise AppendOnlyError(f"appended row has {len(row)} fields, expected {len(FIELDS)}")
+        if row and len(row) != n_fields:
+            raise AppendOnlyError(f"appended row has {len(row)} fields, expected {n_fields}")
 
 
 def write_hashes(root: Path) -> dict[str, str]:
@@ -100,3 +100,32 @@ def write_hashes(root: Path) -> dict[str, str]:
               for p in sorted((root / "signals").glob("*.csv"))}
     (root / "hashes.json").write_text(json.dumps(hashes, indent=1) + "\n")
     return hashes
+
+
+def verify_checkout(branch_dir: Path) -> int:
+    """Compare every log file in a git checkout of the data branch with its committed
+    version. Raises AppendOnlyError on any edit or deletion. Returns files checked."""
+    import subprocess
+
+    def git(*args: str) -> bytes:
+        return subprocess.run(["git", *args], cwd=branch_dir, capture_output=True,
+                              check=True).stdout
+
+    tracked = git("ls-files", "log/signals", "log/scores").decode().split()
+    for rel in tracked:
+        path = branch_dir / rel
+        if not path.exists():
+            raise AppendOnlyError(f"{rel} was deleted")
+        old = git("show", f"HEAD:{rel}")
+        n = len(old.split(b"\n", 1)[0].split(b","))
+        try:
+            verify_append_only(old, path.read_bytes(), n)
+        except AppendOnlyError as e:
+            raise AppendOnlyError(f"{rel}: {e}") from e
+    return len(tracked)
+
+
+if __name__ == "__main__":
+    import sys
+
+    print(f"append-only check passed for {verify_checkout(Path(sys.argv[1]))} files")

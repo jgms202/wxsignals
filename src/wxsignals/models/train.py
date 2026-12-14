@@ -20,7 +20,7 @@ import pandas as pd
 
 from .. import config, store
 from . import dataset, gbm
-from .postprocess import QuantileMap, rolling_linear_bias
+from .postprocess import QuantileMap, recent_error, rolling_linear_bias
 from .solar import SolarEfficiency
 from .wind import FleetPowerCurve
 
@@ -29,16 +29,19 @@ QS = [0.1, 0.25, 0.5, 0.75, 0.9]
 QCOLS = [f"q{int(q * 100)}" for q in QS]
 CAL = ["hh", "dow", "is_holiday", "is_weekend", "is_xmas_week", "is_bst", "doy_sin", "doy_cos"]
 DEMAND_X = ["t2m_pop", "hdd", "cdd", "cloud_pop", "ghi_solar", "ws100_on", "trend", *CAL]
+# Final stage: quantiles of the error left after bias correction. Features describe the
+# situation (lead, time of day, level, recent errors) but cannot identify a date, and the
+# trees are small with large leaves. An earlier version with date-like features and deep
+# trees memorised outcomes (each half hour appears once per lead) and was badly overconfident.
+FINAL_COMMON = ["lead_day", "hh", "bias", "err1", "err7", "is_weekend", "is_holiday"]
 FINAL_X = {
-    "demand": ["raw", "bias", "lead_day", "demand_lag", "demand_lag7", "t2m_pop", "hdd",
-               "cloud_pop", "ghi_solar", "ws100_on", "trend", *CAL],
-    "wind": ["raw", "bias", "lead_day", "wind_lag", "ws100_off", "ws100_on", "ws100_off_cube",
-             "ws100_on_cube", "t2m_pop", "hh", "doy_sin", "doy_cos"],
-    "solar": ["raw", "bias", "lead_day", "solar_lag", "ghi_solar", "cloud_pop", "t2m_pop",
-              "hh", "doy_sin", "doy_cos"],
-    "net": ["raw", "bias", "lead_day", "net_lag", "demand_lag7", "raw_demand", "raw_wind",
-            "t2m_pop", "ws100_off", "ws100_on", "ghi_solar", "cloud_pop", "trend", *CAL],
+    "demand": [*FINAL_COMMON, "t2m_pop", "is_xmas_week"],
+    "wind": [*FINAL_COMMON, "ws100_off", "ws100_on"],
+    "solar": [*FINAL_COMMON, "ghi_solar", "cloud_pop"],
+    "net": [*FINAL_COMMON, "t2m_pop", "ws100_off", "ws100_on"],
 }
+FINAL_PARAMS = dict(max_iter=120, learning_rate=0.06, max_leaf_nodes=12, min_samples_leaf=400,
+                    l2_regularization=1.0, early_stopping=False)
 MIN_TRAIN_DAYS_A = 110
 MIN_OOS_DAYS_B = 110
 MAX_ROWS_B = 150_000
@@ -98,7 +101,10 @@ def phase_a(df: pd.DataFrame, months: list[pd.Timestamp]) -> pd.DataFrame:
 
 
 def phase_b(df: pd.DataFrame, months: list[pd.Timestamp]) -> pd.DataFrame:
-    """Long frame of forecasts per target with all post-processing stages."""
+    """Long frame of forecasts per target with all post-processing stages.
+
+    `df` must hold phase A output for all earlier months (the training input);
+    quantile models are fitted only for the months listed."""
     out = []
     rng = np.random.default_rng(0)
     for tgt in ("demand", "wind", "solar", "net"):
@@ -106,6 +112,9 @@ def phase_b(df: pd.DataFrame, months: list[pd.Timestamp]) -> pd.DataFrame:
         f["raw"] = f[f"raw_{tgt}"]
         f["y"] = f[f"y_{tgt}"]
         f["bias"] = rolling_linear_bias(f, "raw", "y")
+        f["err1"] = recent_error(f, "bias", "y", 1)
+        f["err7"] = recent_error(f, "bias", "y", 7)
+        f["resid"] = f["y"] - f["bias"]
         f["qm"] = np.nan
         for c in QCOLS:
             f[c] = np.nan
@@ -121,17 +130,18 @@ def phase_b(df: pd.DataFrame, months: list[pd.Timestamp]) -> pd.DataFrame:
             idx = f.index[tr]
             if len(idx) > MAX_ROWS_B:
                 idx = rng.choice(idx, MAX_ROWS_B, replace=False)
-            xtr, ytr, xte = f.loc[idx, FINAL_X[tgt]], f.loc[idx, "y"], f.loc[te, FINAL_X[tgt]]
-            pred = np.column_stack([gbm.fit_predict(gbm.make(q), xtr, ytr, xte) for q in QS])
-            pred = np.sort(pred, axis=1)  # no quantile crossing
+            xtr, ytr, xte = f.loc[idx, FINAL_X[tgt]], f.loc[idx, "resid"], f.loc[te, FINAL_X[tgt]]
+            res = np.column_stack([gbm.fit_predict(gbm.make(q, **FINAL_PARAMS), xtr, ytr, xte)
+                                   for q in QS])
+            pred = f.loc[te, "bias"].to_numpy()[:, None] + np.sort(res, axis=1)
             if tgt in ("wind", "solar"):
                 pred = np.clip(pred, 0, None)
             f.loc[te, QCOLS] = pred
             log.info("phase B %s %s: train %d, test %d", tgt, m.strftime("%Y-%m"), len(idx),
                      int(te.sum()))
         neso = {"demand": "neso_demand_mw", "wind": "neso_wind_mw", "net": "neso_net_mw"}.get(tgt)
-        o = f.loc[f["q50"].notna(), ["issue_time", "valid_time", "lead_day", "hh", "y", "raw",
-                                     "bias", "qm", *QCOLS]].copy()
+        keep = ["issue_time", "valid_time", "lead_day", "hh", "src", "y", "raw", "bias", "qm"]
+        o = f.loc[f["q50"].notna(), [*keep, *QCOLS]].copy()
         o["target"] = tgt
         o["persistence"] = f.loc[o.index, f"{tgt}_lag"]
         o["climatology"] = f.loc[o.index, f"clim_{tgt}"]

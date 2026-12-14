@@ -1,0 +1,30 @@
+name: pipeline-save
+description: Check the log is append-only, commit it to the data branch, save the store.
+inputs:
+  message:
+    description: commit message
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Commit log (append-only)
+      shell: bash
+      run: |
+        .venv/bin/python -m wxsignals.live.log databranch
+        cd databranch
+        git config user.name "wxsignals-bot"
+        git config user.email "wxsignals-bot@users.noreply.github.com"
+        git add log
+        if git diff --cached --quiet; then
+          echo "nothing to commit"
+        else
+          git commit -q -m "${{ inputs.message }} $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin data
+        fi
+    - name: Save store
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        tar -czf /tmp/store.tar.gz -C data --exclude .cache .
+        gh release upload store /tmp/store.tar.gz --clobber

@@ -94,10 +94,13 @@ def fetch_run(
     client = Client(source=source, model=model, resol="0p25")
     steps = list(steps) if steps is not None else steps_for(model, stream)
     req: dict[str, Any] = {"stream": stream, "param": list(params)}
-    if run_time is not None:
-        rt = pd.Timestamp(run_time)
-        req["date"] = rt.strftime("%Y%m%d")
-        req["time"] = rt.hour
+    if run_time is None:
+        # Pin ONE run for all steps: the newest run that already has every step we need.
+        # Without this, a run that is still being published gets mixed with the one before.
+        run_time = client.latest(step=steps, type="fc" if stream == "oper" else "cf", **req)
+    rt = pd.Timestamp(run_time)
+    req["date"] = rt.strftime("%Y%m%d")
+    req["time"] = rt.hour
     if stream == "enfo":
         req["type"] = ["cf", "pf"]
         if members is not None:
@@ -113,6 +116,8 @@ def fetch_run(
             frames.append(sample_grib(target, points))
             target.unlink()
     out = pd.concat(frames, ignore_index=True)
+    if out["run_time"].nunique() != 1:
+        raise RuntimeError(f"mixed runs in one fetch: {sorted(out['run_time'].unique())}")
     out["valid_time"] = out["run_time"] + pd.to_timedelta(out["step_h"], unit="h")
     delay = DISSEMINATION_DELAY_H.get(model, 8.0)
     out["available_at"] = out["run_time"] + pd.Timedelta(hours=delay)

@@ -1,0 +1,31 @@
+name: pipeline-setup
+description: Python env, data branch checkout and the Parquet store (from the "store" release).
+inputs:
+  extras:
+    description: pip extras to install
+    default: live
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: data
+        path: databranch
+    - uses: astral-sh/setup-uv@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: uv pip install -e ".[${{ inputs.extras }}]"
+    - name: Restore store
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p data
+        if gh release download store -p store.tar.gz -D /tmp --clobber; then
+          tar -xzf /tmp/store.tar.gz -C data
+        else
+          echo "::warning::no store release found; running a full backfill"
+          .venv/bin/python -m wxsignals.backfill
+          .venv/bin/python -m wxsignals.models.train
+        fi

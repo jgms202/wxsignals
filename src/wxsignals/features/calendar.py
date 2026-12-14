@@ -13,7 +13,7 @@ def calendar_features(valid_time: pd.Series) -> pd.DataFrame:
     d = local.dt.date
     is_hol = d.map(lambda x: x in hol)
     hour = local.dt.hour + local.dt.minute / 60.0
-    doy = local.dt.dayofyear
+    doy = local.dt.day_of_year
     xmas = ((local.dt.month == 12) & (local.dt.day >= 24)) | (
         (local.dt.month == 1) & (local.dt.day <= 2))
     return pd.DataFrame({

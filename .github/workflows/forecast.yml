@@ -1,0 +1,50 @@
+name: forecast
+# After each ECMWF run: forecast, log signals to the data branch, then rebuild the site.
+# IFS open data is complete about 8 h after run time. NESO's day-ahead demand forecast is
+# published at about 08:45 UTC, so the 00Z job waits for it.
+on:
+  schedule:
+    - cron: "10 9 * * *"    # IFS 00Z
+    - cron: "10 21 * * *"   # IFS 12Z
+  workflow_dispatch:
+    inputs:
+      model:
+        description: ifs or aifs-single
+        default: ifs
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pipeline-setup
+      - name: Forecast and log signals
+        run: .venv/bin/python -m wxsignals.live.run_forecast --model "${{ inputs.model || 'ifs' }}"
+      - name: Save (also after a failure, so the site can show "stale")
+        if: always()
+        uses: ./.github/actions/pipeline-save
+        with:
+          message: "forecast"
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Forecast job failed $(date -u +%Y-%m-%d)"
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')" ]; then
+            gh issue create --title "$title" --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. No signals were published for this run. The dashboard shows a stale banner until a run succeeds."
+          fi
+  site:
+    needs: forecast
+    if: always()
+    uses: ./.github/workflows/deploy-site.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

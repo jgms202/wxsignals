@@ -60,43 +60,35 @@ def _lagged(o: pd.DataFrame, col: str, avail: str, shift: pd.Timedelta, name: st
     }).dropna(subset=[name])
 
 
-def build(leads: list[int]) -> pd.DataFrame:
-    nwp = store.read_table("nwp_features")
-    hh = _half_hourly(nwp)
-    o = outturn()
+def enrich(df: pd.DataFrame, o: pd.DataFrame, nd: pd.DataFrame, nw: pd.DataFrame,
+           truth: pd.DataFrame | None) -> pd.DataFrame:
+    """Add lagged outturn, NESO forecasts, outcomes and calendar features to rows that
+    already have valid_time, lead_day, issue_time, available_at_nwp and the weather columns.
 
-    # Truth weather (lead 0) on the same valid_time, for perfect-prog training only.
-    truth = hh[hh["lead_day"] == 0].drop(columns="lead_day").rename(
-        columns={c: f"{c}_an" for c in WEATHER})
-    df = hh[hh["lead_day"].isin(leads)].copy()
-    day = df["valid_time"].dt.floor("D")
-    df["issue_time"] = day - pd.to_timedelta(df["lead_day"] - 1, unit="D")
-    df["available_at_nwp"] = df["valid_time"] - pd.to_timedelta(df["lead_day"], unit="D") \
-        + pd.Timedelta(minutes=30) * (df["valid_time"].dt.minute == 30)
-    # ^ a half-hour value at H:30 also uses hour H+1, available 30 min after (H:30 - 24 L h).
-    #   For 23:30 that is exactly the issue time.
-
+    Used for both the backtest frame and live rows, so both go through the same joins.
+    `nd` / `nw` are NESO demand and wind forecasts with an `issue_time` column (the time
+    they were fetched "as of").
+    """
     # Lagged outturn, per lead: the same half hour L days earlier and 7 days earlier.
     parts = []
     for lead, g in df.groupby("lead_day"):
         g = g.copy()
+        shift = pd.Timedelta(days=int(lead))
         for tgt, col in (("demand", "indo_mw"), ("wind", "wind_mw"), ("solar", "solar_mw"),
                          ("net", "net_mw")):
-            lag = _lagged(o, col, f"avail_{tgt}", pd.Timedelta(days=int(lead)), f"{tgt}_lag")
+            lag = _lagged(o, col, f"avail_{tgt}", shift, f"{tgt}_lag")
             g = pit.join_available(g, lag, "valid_time", f"{tgt}_lag")
-        cap = _lagged(o, "solar_capacity_mwp", "avail_solar", pd.Timedelta(days=int(lead)),
-                      "solar_cap_lag")
+        cap = _lagged(o, "solar_capacity_mwp", "avail_solar", shift, "solar_cap_lag")
         g = pit.join_available(g, cap, "valid_time", "solar_cap_lag")
-        lag7 = _lagged(o, "indo_mw", "avail_demand", pd.Timedelta(days=7), "demand_lag7")
+        lag7 = _lagged(o, "indo_mw", "avail_demand",
+                       pd.Timedelta(days=7 * int(np.ceil(int(lead) / 7))), "demand_lag7")
         g = pit.join_available(g, lag7, "valid_time", "demand_lag7")
         parts.append(g)
     df = pd.concat(parts, ignore_index=True)
 
     # NESO forecasts as they stood at the issue time.
-    nd = store.read_table("neso_demand_forecast").rename(columns={"asof": "issue_time"})
     df = pit.join_available(df, nd[["issue_time", "valid_time", "neso_demand_mw",
                                     "available_at"]], ["issue_time", "valid_time"], "neso_d")
-    nw = store.read_table("neso_wind_forecast").rename(columns={"asof": "issue_time"})
     nw = nw[["issue_time", "valid_time", "neso_wind_mw", "available_at"]]
     nw30 = nw.assign(valid_time=nw["valid_time"] + pd.Timedelta(minutes=30))  # hourly -> both hh
     df = pit.join_available(df, pd.concat([nw, nw30]).drop_duplicates(
@@ -108,7 +100,12 @@ def build(leads: list[int]) -> pd.DataFrame:
     # Outcomes and truth weather: NOT inputs. Columns are prefixed y_/an so they are easy to
     # keep out of feature lists; training code filters rows by `avail_*` <= training cut-off.
     y = o.rename(columns={v: f"y_{k}" for k, v in TARGETS.items()})
-    df = df.merge(y, on="valid_time", how="left").merge(truth, on="valid_time", how="left")
+    df = df.merge(y, on="valid_time", how="left")
+    if truth is not None:
+        df = df.merge(truth, on="valid_time", how="left")
+    else:
+        for c in WEATHER:
+            df[f"{c}_an"] = np.nan
 
     cal = calendar_features(df["valid_time"])
     dd = degree_days(df["t2m_pop"])
@@ -118,6 +115,32 @@ def build(leads: list[int]) -> pd.DataFrame:
     df["month"] = df["valid_time"].dt.month
     df["trend"] = (df["valid_time"] - pd.Timestamp("2024-01-01", tz="UTC")).dt.days / 365.25
     return df.sort_values(["issue_time", "valid_time"], ignore_index=True)
+
+
+def neso_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
+    nd = store.read_table("neso_demand_forecast").rename(columns={"asof": "issue_time"})
+    nw = store.read_table("neso_wind_forecast").rename(columns={"asof": "issue_time"})
+    return nd, nw
+
+
+def build(leads: list[int]) -> pd.DataFrame:
+    """The backtest frame from the Open-Meteo archive."""
+    nwp = store.read_table("nwp_features")
+    hh = _half_hourly(nwp)
+    # Truth weather (lead 0) on the same valid_time, for perfect-prog training only.
+    truth = hh[hh["lead_day"] == 0].drop(columns="lead_day").rename(
+        columns={c: f"{c}_an" for c in WEATHER})
+    df = hh[hh["lead_day"].isin(leads)].copy()
+    day = df["valid_time"].dt.floor("D")
+    df["issue_time"] = day - pd.to_timedelta(df["lead_day"] - 1, unit="D")
+    # A half-hour value at H:30 also uses hour H+1, available 30 min after (H:30 - 24 L h).
+    # For 23:30 that is exactly the issue time.
+    df["available_at_nwp"] = df["valid_time"] - pd.to_timedelta(df["lead_day"], unit="D") \
+        + pd.to_timedelta((df["valid_time"].dt.minute == 30).astype(int) * 30, unit="min")
+    nd, nw = neso_tables()
+    out = enrich(df, outturn(), nd, nw, truth)
+    out["src"] = "archive"
+    return out
 
 
 def clim_key(df: pd.DataFrame) -> pd.Series:

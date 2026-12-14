@@ -36,6 +36,21 @@ def rolling_linear_bias(df: pd.DataFrame, raw: str, obs: str, window_days: int =
     return out
 
 
+def recent_error(df: pd.DataFrame, fcst: str, obs: str, window_days: int) -> pd.Series:
+    """Mean of (obs - forecast) over the last `window_days` usable days, per (lead_day,
+    half hour). Same availability rule as `rolling_linear_bias`: shifted by L days.
+    window_days = 1 gives the latest known error ("error persistence")."""
+    out = pd.Series(np.nan, index=df.index, dtype=float)
+    for (lead, _hh), g in df.groupby(["lead_day", "hh"], sort=False):
+        g = g.sort_values("valid_time")
+        days = g["valid_time"].dt.floor("D")
+        full = pd.date_range(days.min(), days.max(), freq="D")
+        e = pd.Series((g[obs] - g[fcst]).to_numpy(float), index=days).reindex(full)
+        m = e.rolling(window_days, min_periods=max(1, window_days // 2)).mean().shift(int(lead))
+        out.loc[g.index] = m.reindex(days).to_numpy()
+    return out
+
+
 class QuantileMap:
     """Empirical quantile mapping from forecast distribution to observed distribution."""
 

@@ -1,0 +1,43 @@
+name: score
+# Hourly: pull outturn and prices, score matured signals, rebuild the site.
+on:
+  schedule:
+    - cron: "25 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/pipeline-setup
+        with:
+          extras: dev
+      - name: Score matured signals
+        run: .venv/bin/python -m wxsignals.live.score
+      - uses: ./.github/actions/pipeline-save
+        with:
+          message: "score"
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Score job failed $(date -u +%Y-%m-%d)"
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')" ]; then
+            gh issue create --title "$title" --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+  site:
+    needs: score
+    if: always()
+    uses: ./.github/workflows/deploy-site.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

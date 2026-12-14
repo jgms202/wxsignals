@@ -81,16 +81,22 @@ def to_markdown(s: dict[str, object], period: str) -> str:
 
 
 def main() -> None:
+    import sys
+
     cfg = config.load()
     held = pd.Timestamp(cfg["heldout_start"], tz="UTC")
-    fc = store.read_table("forecasts")
-    fc = fc[fc["issue_time"] < held]
-    s = score(fc)
-    period = f"{fc['issue_time'].min():%Y-%m-%d} to {fc['issue_time'].max():%Y-%m-%d}"
+    heldout = "--heldout" in sys.argv  # only after the one-time held-out backtest
     rep = Path(config.ROOT / "reports")
     rep.mkdir(exist_ok=True)
-    (rep / "skill.json").write_text(json.dumps({"period": period, "skill": s}, indent=1))
-    (rep / "skill.md").write_text(to_markdown(s, period))
+    if heldout and not (rep / "heldout.json").exists():
+        raise SystemExit("Run the held-out backtest first (it records the one-time run).")
+    fc = store.read_table("forecasts")
+    fc = fc[fc["issue_time"] >= held] if heldout else fc[fc["issue_time"] < held]
+    s = score(fc)
+    period = f"{fc['issue_time'].min():%Y-%m-%d} to {fc['issue_time'].max():%Y-%m-%d}"
+    name = "skill_heldout" if heldout else "skill"
+    (rep / f"{name}.json").write_text(json.dumps({"period": period, "skill": s}, indent=1))
+    (rep / f"{name}.md").write_text(to_markdown(s, period))
     print(to_markdown(s, period))
 
 
