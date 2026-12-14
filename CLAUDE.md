@@ -36,9 +36,21 @@ GB weather-to-energy signals proof of concept. Design and decisions: `PLAN.md`. 
 - The final quantile stage must stay small (see `FINAL_PARAMS`): each half hour appears once per lead, so large trees memorise.
 - NESO wind forecast runs about 1.5 GW above FUELHH wind (different definition). Surprise signals are anomalies from the trailing 30-day mean gap.
 
+## Direction (Josh, 2026-12-14)
+
+The project is now a forecast and data service, a portfolio piece for a front-office weather analyst job. The signal backtest stays as an honest negative result ("Signal test" page) but is not the product. Judge new features by: would a trading desk's weather analyst use this screen?
+
+## Multi-model board
+
+- `python -m wxsignals.multimodel` (`make board`): IFS, AIFS, GFS, ICON through the same power models, each with its own rolling bias; `blend` = plain mean. Writes `mm_forecasts` (last 100 days, for the league table) and `mm_live` (one snapshot per run). About 90 s.
+- Extra models' weather: table `nwp_mm`, from `python -m wxsignals.backfill --only mm` (start in `multi_model.start`). ICON has lead days 1 to 6. Met Office global has no usable past runs on Open-Meteo.
+- `export/desk.py` builds `desk.json`: series by model, day board, league, and the brief. The brief is fixed templates, no language model. Change needs an earlier snapshot at least 3 h older.
+- Site: Desk (`Overview.tsx`), Models, Forecasts, Skill, Signal test (`Backtest.tsx`), Signal log (`Live.tsx`), Methodology, Data.
+
 ## Status (2026-12-14)
 
 - Milestones 1 to 3 done. Held-out period evaluated once (see `BACKTEST.md`): no signal has an edge. Do not tune further on it.
-- Milestone 4: workflows `forecast` (09:10, 21:10 UTC) and `score` (hourly) run on GitHub. Acceptance needs 3 days unattended, from 2026-12-15.
-- Milestone 5: site live at https://jgms202.github.io/wxsignals/ . Lighthouse not run yet.
-- Not done: ensemble in the live pipeline, AIFS on the schedule, ERA5 climatology, REPD weights, ENTSO-E prices.
+- Workflows `forecast` (09:10, 21:10 UTC; also runs the multi-model board) and `score` (hourly) pass by manual dispatch. The schedules had not fired on their own by 23:30 UTC on 2026-12-14.
+- Site live at https://jgms202.github.io/wxsignals/ . Fonts: Source Serif 4 headlines, Arial elsewhere (Josh's choice). Lighthouse not run.
+- Ideas agreed but not built: weeks 2 to 6 regime outlook (Open-Meteo seasonal API returns ECMWF extended-range members; licence and history not checked), gas degree days for GB and north-west Europe, outage and gas-storage context panel.
+- Not done: ensemble in the live pipeline, ERA5 climatology, REPD weights, ENTSO-E prices. EMOS test (`models/emos_test.py`) waits for `ensemble_backfill` to finish; not yet run.

@@ -1,6 +1,7 @@
 # wxsignals
 
-Weather forecasts to GB electricity fundamentals signals: forecast, backtest, live log.
+GB power weather desk: four weather models turned into demand, wind, solar and net demand,
+with a daily brief, a verification league table, and an honest test of trading signals.
 Proof of concept. **Research and educational use only. Not investment advice.** No real orders.
 
 See [PLAN.md](PLAN.md) for the design and its limits, and [CLAUDE.md](CLAUDE.md) for how to run it.
@@ -15,6 +16,7 @@ make backfill   # history since 2024-03 into data/ (about 20 minutes, resumable)
 make train      # walk-forward forecasts and skill report
 make backtest   # development-period backtest and BACKTEST.md
 make forecast   # one live run: forecast, signals, log
+make board      # multi-model board: IFS, AIFS, GFS, ICON
 make score      # score logged signals whose outcomes are in
 make export && make site-dev
 make test && make lint
