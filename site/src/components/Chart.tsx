@@ -30,7 +30,7 @@ export function palette(): Palette {
 
 /** Shared look for every chart: hairline axes, mono ticks, quiet tooltip. */
 export function base(p: Palette): EChartsOption {
-  const mono = "'JetBrains Mono Variable', ui-monospace, monospace"
+  const mono = "Arial, Helvetica, sans-serif"
   const axis = {
     axisLine: { lineStyle: { color: p.rule } },
     axisTick: { show: false },
@@ -40,7 +40,7 @@ export function base(p: Palette): EChartsOption {
   }
   return {
     animation: false,
-    textStyle: { fontFamily: "'Inter Variable', sans-serif", color: p.text },
+    textStyle: { fontFamily: "Arial, Helvetica, sans-serif", color: p.text },
     grid: { left: 8, right: 12, top: 28, bottom: 8, containLabel: true },
     tooltip: {
       trigger: 'axis',
