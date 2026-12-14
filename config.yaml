@@ -1,0 +1,57 @@
+# Single config file. Weights are hand-set approximations (see PLAN.md); REPD will replace them.
+model_version: "0.1.0"
+data_dir: data
+backfill:
+  start: "2024-03-08"        # first full day with 100 m wind in the Open-Meteo archive
+issue_hour_utc: 9            # backtest decision time: after IFS 00Z and NESO 08:45 are out
+lead_days: [1, 2, 3, 4, 5, 6, 7]
+live_lead_days: 10
+heldout_start: "2026-06-01"  # evaluated once only; see BACKTEST.md
+nwp_model: ecmwf_ifs025
+
+# Points sampled from NWP. weight = share within its group.
+points:
+  population:      # 2 m temperature, cloud cover; weights ~ regional population
+    - {name: London,      lat: 51.51, lon: -0.13, weight: 0.24}
+    - {name: Birmingham,  lat: 52.48, lon: -1.90, weight: 0.12}
+    - {name: Manchester,  lat: 53.48, lon: -2.24, weight: 0.12}
+    - {name: Leeds,       lat: 53.80, lon: -1.55, weight: 0.09}
+    - {name: Glasgow,     lat: 55.86, lon: -4.25, weight: 0.08}
+    - {name: Bristol,     lat: 51.45, lon: -2.59, weight: 0.08}
+    - {name: Newcastle,   lat: 54.98, lon: -1.61, weight: 0.05}
+    - {name: Nottingham,  lat: 52.95, lon: -1.15, weight: 0.07}
+    - {name: Southampton, lat: 50.91, lon: -1.40, weight: 0.06}
+    - {name: Cardiff,     lat: 51.48, lon: -3.18, weight: 0.05}
+    - {name: Norwich,     lat: 52.63, lon:  1.30, weight: 0.04}
+  wind_offshore:   # 100 m wind speed; weights ~ installed capacity by cluster
+    - {name: Hornsea,        lat: 53.90, lon:  1.80, weight: 0.24}
+    - {name: DoggerBank,     lat: 54.75, lon:  1.90, weight: 0.10}
+    - {name: EastAnglia,     lat: 52.30, lon:  2.40, weight: 0.14}
+    - {name: ThamesEstuary,  lat: 51.65, lon:  1.50, weight: 0.12}
+    - {name: MorayFirth,     lat: 58.15, lon: -2.80, weight: 0.15}
+    - {name: FirthOfForth,   lat: 56.30, lon: -1.90, weight: 0.10}
+    - {name: IrishSea,       lat: 53.90, lon: -3.60, weight: 0.12}
+    - {name: Triton,         lat: 53.30, lon:  0.80, weight: 0.03}
+  wind_onshore:
+    - {name: Highlands,      lat: 57.40, lon: -4.50, weight: 0.22}
+    - {name: SouthScotland,  lat: 55.40, lon: -3.80, weight: 0.30}
+    - {name: Argyll,         lat: 56.00, lon: -5.40, weight: 0.08}
+    - {name: NorthEngland,   lat: 54.60, lon: -2.40, weight: 0.12}
+    - {name: Wales,          lat: 52.30, lon: -3.60, weight: 0.12}
+    - {name: EastEngland,    lat: 53.00, lon: -0.30, weight: 0.10}
+    - {name: SouthWest,      lat: 50.60, lon: -4.40, weight: 0.06}
+  solar:           # shortwave radiation; weights ~ PV capacity
+    - {name: SouthWest,   lat: 50.80, lon: -3.50, weight: 0.18}
+    - {name: SouthCoast,  lat: 51.00, lon: -1.00, weight: 0.17}
+    - {name: SouthEast,   lat: 51.30, lon:  0.70, weight: 0.13}
+    - {name: EastAnglia,  lat: 52.40, lon:  0.80, weight: 0.17}
+    - {name: Midlands,    lat: 52.60, lon: -1.40, weight: 0.15}
+    - {name: Wales,       lat: 51.80, lon: -3.80, weight: 0.08}
+    - {name: North,       lat: 53.80, lon: -1.80, weight: 0.09}
+    - {name: Scotland,    lat: 56.20, lon: -3.20, weight: 0.03}
+
+strategy:
+  position_limit_mw: 10
+  cost_gbp_per_mwh: 1.0      # conservative round-trip cost per MWh traded
+  signal_scale_mw: 2000      # surprise that gives a full position
+  n_shuffles: 1000
