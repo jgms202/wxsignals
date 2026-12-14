@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import Data from './pages/Data'
 import Method from './pages/Method'
@@ -26,6 +26,7 @@ export default function App() {
           <Route path="live" element={<Suspense fallback={wait}><Live /></Suspense>} />
           <Route path="method" element={<Method />} />
           <Route path="data" element={<Data />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </HashRouter>

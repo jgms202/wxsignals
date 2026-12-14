@@ -43,7 +43,7 @@ def read_table(name: str, where: str | None = None, root: Path | None = None) ->
     base = table_path(name, root)
     if not base.exists():
         raise FileNotFoundError(f"table {name} not found at {base}; run `make backfill`")
-    q = f"select * exclude (month) from read_parquet('{base}/*/*.parquet', hive_partitioning=true)"
+    q = f"select * exclude (month) from read_parquet('{base}/*/part.parquet', hive_partitioning=true)"
     if where:
         q += f" where {where}"
     df = duckdb.connect().execute(q).df()
