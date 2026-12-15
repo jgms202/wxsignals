@@ -53,4 +53,4 @@ The project is now a forecast and data service, a portfolio piece for a front-of
 - Workflows `forecast` (09:10, 21:10 UTC; also runs the multi-model board) and `score` (hourly) pass by manual dispatch. The schedules had not fired on their own by 23:30 UTC on 2026-12-14.
 - Site live at https://jgms202.github.io/wxsignals/ . Fonts: Source Serif 4 headlines, Arial elsewhere (Josh's choice). Lighthouse not run.
 - Ideas agreed but not built: weeks 2 to 6 regime outlook (Open-Meteo seasonal API returns ECMWF extended-range members; licence and history not checked), gas degree days for GB and north-west Europe, outage and gas-storage context panel.
-- Not done: ensemble in the live pipeline, ERA5 climatology, REPD weights, ENTSO-E prices. EMOS test (`models/emos_test.py`) waits for `ensemble_backfill` to finish; not yet run.
+- Not done: ensemble in the live pipeline, ERA5 climatology, REPD weights, ENTSO-E prices. EMOS test done once (`reports/emos.md`, 60 runs, wind at 12 UTC): EMOS fixes the raw ensemble coverage (0.53 to 0.85 at day 1) but does not beat our statistical quantiles on CRPS, except at day 5. Sample is small (34 to 40 cases per lead).
